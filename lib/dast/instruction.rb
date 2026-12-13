@@ -74,10 +74,11 @@ module DAST
   class Copy < Instruction; end
   class Env < Instruction; end
   class Arg < Instruction; end
+  class Label < Instruction; end
 
   INSTRUCTION_TYPES = {
     "FROM" => From, "USER" => User, "RUN" => Run,
-    "COPY" => Copy, "ENV" => Env, "ARG" => Arg
+    "COPY" => Copy, "ENV" => Env, "ARG" => Arg, "LABEL" => Label
   }.freeze
 
   class Stage
