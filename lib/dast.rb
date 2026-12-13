@@ -18,3 +18,5 @@ require_relative "dast/stage_graph"
 require_relative "dast/structural"
 
 require_relative "dast/declarations"
+
+require_relative "dast/run_builder"

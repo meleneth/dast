@@ -125,9 +125,15 @@ module DAST
     end
 
     # RUN and COPY are repeatable: these verbs explicitly append.
-    def append_run(command)
-      raise ArgumentError, "expected nonempty shell source" unless command.is_a?(String) && !command.strip.empty?
-      append_instruction("RUN #{command}")
+    def append_run(source = nil, multiline: true, &block)
+      if block
+        raise ArgumentError, "supply source or block, not both" unless source.nil?
+        builder = RunBuilder.new
+        builder.instance_eval(&block)
+        source = builder.to_source(multiline: multiline)
+      end
+      raise ArgumentError, "expected nonempty shell source" unless source.is_a?(String) && !source.strip.empty?
+      append_instruction("RUN #{source}")
     end
 
     # Explicitly additive, just like append_run. Package arguments are
