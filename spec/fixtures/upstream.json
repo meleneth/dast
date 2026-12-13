@@ -1,0 +1,20 @@
+[
+  {
+    "repository": "moby/buildkit",
+    "revision": "1e10a2510d1ac1e6609b568d221fc568b9b97ef4",
+    "path": "Dockerfile",
+    "file": "moby-buildkit.Dockerfile"
+  },
+  {
+    "repository": "docker/cli",
+    "revision": "2839f343901d1368d592efeaea6bd4d28fb8fb83",
+    "path": "Dockerfile",
+    "file": "docker-cli.Dockerfile"
+  },
+  {
+    "repository": "docker/compose",
+    "revision": "f45c4590a355d5beb880f302c0293894624b918d",
+    "path": "Dockerfile",
+    "file": "docker-compose.Dockerfile"
+  }
+]

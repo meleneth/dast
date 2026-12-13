@@ -14,3 +14,7 @@ Initial implementation: immutable physical-line nodes with byte ranges and surgi
 Development: Ruby 3.1+, `bundle install`, `bundle exec rspec`. No GitHub Actions configured.
 
 `document.nodes` partitions the original bytes into directive, blank, comment, instruction and unknown nodes. `document.instructions` exposes instruction nodes with uppercase keywords and original byte ranges.
+
+## Corpus
+
+Synthetic fixtures are checked in. Three real-world Dockerfiles are pinned by upstream commit in `spec/fixtures/upstream.json` and fetched locally rather than redistributed. Run `ruby script/fetch-corpus.rb`, then `DAST_REQUIRE_UPSTREAM=1 bundle exec rspec`. The corpus asserts independent reconstruction and contiguous byte spans for both representations. Missing upstream fixtures are reported as pending unless strict mode is enabled.
