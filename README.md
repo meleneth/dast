@@ -21,4 +21,8 @@ Synthetic fixtures are checked in. Three real-world Dockerfiles are pinned by up
 
 ## Structural editing
 
-`document.stages`, `document.stage("builder")`, and `document.stage(0)` expose stage structure. `document.with_base_image("builder", "debian:trixie")` and `document.with_user(0, "1000:1000")` return new documents, replacing only the selected original token. The latter edits the last explicit USER in the selected stage, not inherited defaults. Missing, ambiguous, or unsupported syntax raises ArgumentError. Initially only unambiguous single-line tokens are editable; typed RUN/COPY/ENV/ARG nodes retain opaque arguments. No dependency resolution yet.
+`document.stages`, `document.stage("builder")`, and `document.stage(0)` expose stage structure. `document.with_base_image("builder", "debian:trixie")` and `document.with_user(0, "1000:1000")` return new documents, replacing only the selected original token. The latter edits the unique explicit USER in the selected stage, not inherited defaults. Missing, ambiguous, or unsupported syntax raises ArgumentError. Initially only unambiguous single-line tokens are editable; typed RUN/COPY/ENV/ARG nodes retain opaque arguments. No dependency resolution yet.
+
+### Cardinality contract
+
+Plural accessors (`instructions`, `instructions_of(type)`, `stages`, `matching_stages(selector)`, `stage.users`) return frozen collections in source order, including zero or multiple matches. Singular selection helpers (`stage(selector)`, `stage.user`) require exactly one match and raise `DAST::CardinalityError < ArgumentError` otherwise. Mutation shortcuts use those same checks, including unsupported nodes in match counts. Never silently choose first or last. For deliberate edits to repeated instructions, explicitly select a node from the iterable and use its token byte range with `document.replace`. Re-select nodes from the new document after each edit because offsets belong to the original snapshot.

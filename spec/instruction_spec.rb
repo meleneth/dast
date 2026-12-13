@@ -24,7 +24,7 @@ RSpec.describe "typed instructions and stage edits" do
     expect(document.to_source).to eq(source.b)
   end
 
-  it "edits only the last explicit USER of the selected stage" do
+  it "edits the unique explicit USER of the selected stage" do
     edited = document.with_user("final", "2000:2000")
     expect(edited.to_source).to eq(source.b.sub(/root\z/, "2000:2000"))
     expect(edited.with_user("final", "2000:2000").to_source).to eq(edited.to_source)
@@ -42,8 +42,45 @@ RSpec.describe "typed instructions and stage edits" do
     expect(DAST.parse("FROM scratch\n").stage(0).name).to be_nil
   end
 
-  it "exposes the last explicit USER even if it cannot be edited" do
+  it "counts unsupported USER nodes when checking ambiguity" do
     doc = DAST.parse("FROM scratch\nUSER root\nUSER \\\n  nobody\n")
     expect { doc.with_user(0, "other") }.to raise_error(ArgumentError)
+  end
+
+  it "exposes all USER instructions in source order and rejects ambiguity" do
+    doc = DAST.parse("FROM scratch\nUSER root\nRUN true\nUSER nobody\n")
+    stage = doc.stage(0)
+    expect(stage.users.map { |node| node.identity.source }).to eq(%w[root nobody])
+    expect(stage.users).to be_frozen
+    expect { stage.user }.to raise_error(DAST::CardinalityError, /found 2/)
+    expect { doc.with_user(0, "other") }.to raise_error(DAST::CardinalityError, /found 2/)
+    expect(doc.to_source).to eq("FROM scratch\nUSER root\nRUN true\nUSER nobody\n")
+  end
+
+  it "rejects missing singular USER while allowing an empty collection" do
+    stage = DAST.parse("FROM scratch\n").stage(0)
+    expect(stage.users).to be_empty
+    expect { stage.user }.to raise_error(DAST::CardinalityError, /found 0/)
+  end
+
+  it "exposes ambiguous stage matches instead of discarding them" do
+    doc = DAST.parse("FROM scratch AS x\nFROM scratch AS X\n")
+    expect(doc.matching_stages("x").map(&:index)).to eq([0, 1])
+    expect(doc.matching_stages("missing")).to be_empty
+    expect { doc.stage("x") }.to raise_error(DAST::CardinalityError, /found 2/)
+    expect { doc.stage("missing") }.to raise_error(DAST::CardinalityError, /found 0/)
+  end
+
+  it "provides iterable typed selections at document and stage scope" do
+    expect(document.instructions_of(DAST::User).size).to eq(2)
+    expect(document.stage("builder").instructions_of(DAST::Run).size).to eq(1)
+    expect(document.stage("builder").instructions_of(DAST::Copy)).to be_empty
+  end
+
+  it "allows explicit selection of a repeated instruction by source span" do
+    doc = DAST.parse("FROM scratch\nUSER root\nUSER nobody\n")
+    selected = doc.stage(0).users.fetch(1)
+    edited = doc.replace(selected.identity.byte_range, "other")
+    expect(edited.to_source).to eq("FROM scratch\nUSER root\nUSER other\n")
   end
 end

@@ -57,13 +57,19 @@ module DAST
       result.freeze
     end
 
-    def stage(selector)
-      matches = stages.select do |candidate|
+    def matching_stages(selector)
+      stages.select do |candidate|
         selector.is_a?(Integer) ? candidate.index == selector :
           selector.is_a?(String) && candidate.name&.casecmp?(selector)
-      end
-      raise ArgumentError, "stage not found or ambiguous: #{selector.inspect}" unless matches.size == 1
-      matches.first
+      end.freeze
+    end
+
+    def stage(selector)
+      DAST.exactly_one(matching_stages(selector), "stage #{selector.inspect}")
+    end
+
+    def instructions_of(type)
+      instructions.select { |instruction| instruction.is_a?(type) }.freeze
     end
 
     def with_base_image(selector, image)
@@ -73,7 +79,7 @@ module DAST
     end
 
     def with_user(selector, identity)
-      token = stage(selector).user&.identity
+      token = stage(selector).user.identity
       raise ArgumentError, "no editable USER instruction in stage" unless token
       replace_token(token, identity)
     end

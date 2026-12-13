@@ -1,4 +1,13 @@
 module DAST
+  class CardinalityError < ArgumentError; end
+
+  def self.exactly_one(matches, description)
+    unless matches.size == 1
+      raise CardinalityError, "#{description}: expected exactly one match, found #{matches.size}"
+    end
+    matches.fetch(0)
+  end
+
   class Token
     attr_reader :source, :byte_range
 
@@ -85,8 +94,16 @@ module DAST
       from.stage_name
     end
 
+    def instructions_of(type)
+      instructions.select { |instruction| instruction.is_a?(type) }.freeze
+    end
+
+    def users
+      instructions_of(User)
+    end
+
     def user
-      instructions.reverse.find { |instruction| instruction.is_a?(User) }
+      DAST.exactly_one(users, "USER in stage #{index}")
     end
   end
 end
