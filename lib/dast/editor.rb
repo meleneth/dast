@@ -1,3 +1,5 @@
+require "json"
+
 module DAST
   # One transaction-scoped vocabulary for building and editing.
   class Editor
@@ -111,6 +113,33 @@ module DAST
     def append_run(command)
       raise ArgumentError, "expected nonempty shell source" unless command.is_a?(String) && !command.strip.empty?
       append_instruction("RUN #{command}")
+    end
+
+    def cmd(argv)
+      unless argv.is_a?(Array) && !argv.empty? && argv.all? { |value| value.is_a?(String) && !value.include?("\x00") }
+        raise ArgumentError, "CMD requires a nonempty array of strings"
+      end
+      matches = instructions.select { |node| node.keyword == "CMD" }
+      source = "CMD #{JSON.generate(argv)}"
+      if matches.empty?
+        append_instruction(source)
+      else
+        node = DAST.exactly_one(matches, "CMD in stage #{@index}")
+        raise ArgumentError, "unsupported CMD syntax" unless node.lines.size == 1
+        match = /\A[ \t]*cmd[ \t]+(\[.*\])[ \t]*(?:\r?\n)?\z/in.match(node.to_source)
+        raise ArgumentError, "unsupported CMD syntax" unless match
+        begin
+          old = JSON.parse(match[1])
+        rescue JSON::ParserError
+          raise ArgumentError, "unsupported CMD syntax"
+        end
+        raise ArgumentError, "unsupported CMD syntax" unless old.is_a?(Array) && old.all? { |value| value.is_a?(String) }
+        unless old == argv
+          start = node.byte_range.begin + match.begin(1)
+          @editor.update(@editor.document.replace(start...(start + match[1].bytesize), JSON.generate(argv)))
+        end
+      end
+      self
     end
 
     def append_copy(*paths, from: nil)

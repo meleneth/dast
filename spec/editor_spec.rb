@@ -67,4 +67,18 @@ RSpec.describe "unified construction and editing DSL" do
   it "rejects multiline injection through singleton values" do
     expect { DAST.build { from("scratch") { user("root\nRUN true") } } }.to raise_error(ArgumentError)
   end
+
+  it "constructs and edits exec-form CMD through the same verb" do
+    document = DAST.build { from("scratch") { cmd(["echo", "hello world"]) } }
+    expect(document.to_source).to eq("FROM scratch\nCMD [\"echo\",\"hello world\"]\n")
+    source = "FROM scratch\r\n  cMd   [\"echo\", \"old\"]  \r\n"
+    original = DAST.parse(source)
+    expect(original.edit { stage(0) { cmd(["echo", "old"]) } }.to_source).to eq(source)
+    expect(original.edit { stage(0) { cmd(["echo", "new"]) } }.to_source).to eq("FROM scratch\r\n  cMd   [\"echo\",\"new\"]  \r\n")
+  end
+
+  it "rejects ambiguous and unsupported CMD edits" do
+    expect { DAST.parse("FROM scratch\nCMD [\"a\"]\nCMD [\"b\"]\n").edit { stage(0) { cmd(["c"]) } } }.to raise_error(DAST::CardinalityError)
+    expect { DAST.parse("FROM scratch\nCMD echo a\n").edit { stage(0) { cmd(["c"]) } } }.to raise_error(ArgumentError)
+  end
 end
