@@ -138,19 +138,20 @@ module DAST
 
     # Explicitly additive, just like append_run. Package arguments are
     # literal Debian package names (optionally architecture/version qualified).
-    def apt_install(packages)
+    def apt_install(packages, upgrade: true, noninteractive: false, multiline: false)
       unless packages.is_a?(Array) && !packages.empty? &&
              packages.all? { |package| package.is_a?(String) &&
                package.match?(/\A[a-z0-9][a-z0-9+.-]+(?::[a-z0-9][a-z0-9-]*)?(?:=[a-zA-Z0-9][a-zA-Z0-9.+:~_-]*)?\z/) }
         raise ArgumentError, "expected nonempty array of literal Debian package specifications"
       end
-      append_run([
-        "apt-get update",
-        "apt-get upgrade -y",
-        "apt-get install -y --no-install-recommends #{packages.join(' ')}",
-        "apt-get clean",
-        "rm -rf /var/lib/apt/lists/*"
-      ].join(" && "))
+      prefix = noninteractive ? "DEBIAN_FRONTEND=noninteractive " : ""
+      append_run(multiline: multiline) do
+        command "apt-get update"
+        command "#{prefix}apt-get upgrade -y" if upgrade
+        command "#{prefix}apt-get install -y --no-install-recommends #{packages.join(' ')}"
+        command "apt-get clean"
+        command "rm -rf /var/lib/apt/lists/*"
+      end
     end
 
     def append_copy(*paths, from: nil)
