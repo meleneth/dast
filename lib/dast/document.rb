@@ -1,3 +1,5 @@
+require_relative "scanner"
+
 module DAST
   class Line
     attr_reader :offset, :source
@@ -14,7 +16,7 @@ module DAST
   end
 
   class Document
-    attr_reader :lines
+    attr_reader :lines, :nodes
 
     def initialize(source)
       raise TypeError, "source must be a String" unless source.is_a?(String)
@@ -26,11 +28,16 @@ module DAST
         offset += line.bytesize
         node
       end.freeze
+      @nodes = Scanner.new(@lines).nodes
       freeze
     end
 
     def to_source
       lines.map(&:source).join.b
+    end
+
+    def instructions
+      nodes.select { |node| node.kind == :instruction }.freeze
     end
 
     def replace(range, replacement)
