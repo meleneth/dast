@@ -18,3 +18,7 @@ Development: Ruby 3.1+, `bundle install`, `bundle exec rspec`. No GitHub Actions
 ## Corpus
 
 Synthetic fixtures are checked in. Three real-world Dockerfiles are pinned by upstream commit in `spec/fixtures/upstream.json` and fetched locally rather than redistributed. Run `ruby script/fetch-corpus.rb`, then `DAST_REQUIRE_UPSTREAM=1 bundle exec rspec`. The corpus asserts independent reconstruction and contiguous byte spans for both representations. Missing upstream fixtures are reported as pending unless strict mode is enabled.
+
+## Structural editing
+
+`document.stages`, `document.stage("builder")`, and `document.stage(0)` expose stage structure. `document.with_base_image("builder", "debian:trixie")` and `document.with_user(0, "1000:1000")` return new documents, replacing only the selected original token. The latter edits the last explicit USER in the selected stage, not inherited defaults. Missing, ambiguous, or unsupported syntax raises ArgumentError. Initially only unambiguous single-line tokens are editable; typed RUN/COPY/ENV/ARG nodes retain opaque arguments. No dependency resolution yet.

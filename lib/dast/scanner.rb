@@ -74,7 +74,8 @@ module DAST
               end
             end
           end
-          result << Node.new(keyword ? :instruction : :unknown, @lines[start..i], keyword)
+          type = keyword ? INSTRUCTION_TYPES.fetch(keyword, Instruction) : Node
+          result << type.new(keyword ? :instruction : :unknown, @lines[start..i], keyword)
         end
         i += 1
       end
@@ -133,3 +134,5 @@ module DAST
     end
   end
 end
+
+require_relative "instruction"

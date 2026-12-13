@@ -40,6 +40,53 @@ module DAST
       nodes.select { |node| node.kind == :instruction }.freeze
     end
 
+    def stages
+      result = []
+      current = nil
+      members = []
+      instructions.each do |instruction|
+        if instruction.is_a?(From)
+          result << Stage.new(result.size, current, members) if current
+          current = instruction
+          members = []
+        elsif current
+          members << instruction
+        end
+      end
+      result << Stage.new(result.size, current, members) if current
+      result.freeze
+    end
+
+    def stage(selector)
+      matches = stages.select do |candidate|
+        selector.is_a?(Integer) ? candidate.index == selector :
+          selector.is_a?(String) && candidate.name&.casecmp?(selector)
+      end
+      raise ArgumentError, "stage not found or ambiguous: #{selector.inspect}" unless matches.size == 1
+      matches.first
+    end
+
+    def with_base_image(selector, image)
+      token = stage(selector).from.image
+      raise ArgumentError, "unsupported FROM syntax" unless token
+      replace_token(token, image)
+    end
+
+    def with_user(selector, identity)
+      token = stage(selector).user&.identity
+      raise ArgumentError, "no editable USER instruction in stage" unless token
+      replace_token(token, identity)
+    end
+
+    def replace_token(token, value)
+      unless value.is_a?(String) && value.b.match?(/\A[a-zA-Z0-9_.$:{}@\/+-]+\z/n) &&
+             !value.start_with?("-")
+        raise ArgumentError, "replacement must be one unquoted token"
+      end
+      replace(token.byte_range, value)
+    end
+    private :replace_token
+
     def replace(range, replacement)
       unless range.is_a?(Range) && range.exclude_end? &&
              range.begin.is_a?(Integer) && range.end.is_a?(Integer) &&
