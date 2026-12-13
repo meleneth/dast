@@ -52,17 +52,27 @@ module DAST
     end
 
     def append_at(offset, source)
-      raise ArgumentError, "expected a single physical instruction" unless source.is_a?(String) && !source.match?(/[\r\n\x00]/)
-      candidate = DAST.parse(source)
-      node = DAST.exactly_one(candidate.instructions, "appended instruction")
-      raise ArgumentError, "invalid instruction boundary" unless candidate.nodes.size == 1 && node.to_source == source.b
+      unless source.is_a?(String) && !source.empty? && !source.match?(/[\r\x00]/) && !source.end_with?("\n")
+        raise ArgumentError, "expected instruction source without final newline"
+      end
+      if document.nodes.any? { |item| item.kind == :directive && item.keyword == "escape" && item.to_source.include?(96.chr) }
+        raise ArgumentError, "generation with alternate escape directive is unsupported"
+      end
+      candidate = DAST.parse(source + "\nRUN dast_boundary_sentinel\n")
+      node = candidate.instructions.first
+      unless candidate.nodes.size == 2 && candidate.instructions.size == 2 &&
+             node.to_source == (source + "\n").b &&
+             candidate.nodes.last.to_source == "RUN dast_boundary_sentinel\n"
+        raise ArgumentError, "invalid instruction boundary"
+      end
       bytes = document.to_source
       newline = document.lines.reverse_each.find { |line| line.source.end_with?("\n") }&.source&.end_with?("\r\n") ? "\r\n" : "\n"
       prefix = offset.positive? && bytes.getbyte(offset - 1) != 10 ? newline : ""
-      updated = document.replace(offset...offset, prefix + source + newline)
+      rendered = source.gsub("\n", newline) + newline
+      updated = document.replace(offset...offset, prefix + rendered)
       inserted = updated.instructions.select { |item| item.byte_range.begin == offset + prefix.bytesize }
       actual = DAST.exactly_one(inserted, "inserted instruction")
-      unless actual.keyword == node.keyword && actual.to_source == (source + newline).b
+      unless actual.keyword == node.keyword && actual.to_source == rendered.b
         raise ArgumentError, "insertion changed instruction boundaries"
       end
       # Existing nodes must survive unchanged, including the previous final

@@ -133,7 +133,7 @@ module DAST
       position = direction == :before ? node.byte_range.begin : node.byte_range.end
       transaction = Editor.new(@editor.document)
       fragment.stage(0).instructions.each do |instruction|
-        source = instruction.to_source.sub(/\r?\n\z/n, "")
+        source = instruction.to_source.sub(/\r?\n\z/n, "").gsub("\r\n", "\n")
         before = transaction.document.to_source.bytesize
         transaction.append_at(position, source)
         position += transaction.document.to_source.bytesize - before
