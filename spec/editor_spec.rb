@@ -81,4 +81,29 @@ RSpec.describe "unified construction and editing DSL" do
     expect { DAST.parse("FROM scratch\nCMD [\"a\"]\nCMD [\"b\"]\n").edit { stage(0) { cmd(["c"]) } } }.to raise_error(DAST::CardinalityError)
     expect { DAST.parse("FROM scratch\nCMD echo a\n").edit { stage(0) { cmd(["c"]) } } }.to raise_error(ArgumentError)
   end
+
+  it "generates a complete apt transaction in one RUN and supports fluent chaining" do
+    document = DAST.build do
+      from("debian:trixie") { apt_install(%w[g++ git libc6:amd64 cmake=3.25.1-1]).workdir("/app") }
+    end
+    expect(document.stage(0).instructions.map(&:keyword)).to eq(%w[RUN WORKDIR])
+    expect(document.stage(0).instructions_of(DAST::Run).fetch(0).to_source).to eq(
+      "RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends g++ git libc6:amd64 cmake=3.25.1-1 && apt-get clean && rm -rf /var/lib/apt/lists/*\n"
+    )
+  end
+
+  it "uses the same additive apt verb when editing existing source" do
+    original = DAST.parse("FROM debian:trixie\r\n# authored\r\n")
+    edited = original.edit { stage(0) { apt_install(%w[git]) } }
+    expect(edited.to_source).to eq("FROM debian:trixie\r\nRUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends git && apt-get clean && rm -rf /var/lib/apt/lists/*\r\n# authored\r\n")
+    expect(original.to_source).to eq("FROM debian:trixie\r\n# authored\r\n")
+  end
+
+  it "rejects invalid packages before changing the document" do
+    original = DAST.parse("FROM debian:trixie\n")
+    [[], ["--yes"], ["git; echo bad"], ["$(echo git)"], ["git\nRUN true"], ["git other"], [nil]].each do |packages|
+      expect { original.edit { stage(0) { apt_install(packages) } } }.to raise_error(ArgumentError)
+    end
+    expect(original.to_source).to eq("FROM debian:trixie\n")
+  end
 end

@@ -115,6 +115,23 @@ module DAST
       append_instruction("RUN #{command}")
     end
 
+    # Explicitly additive, just like append_run. Package arguments are
+    # literal Debian package names (optionally architecture/version qualified).
+    def apt_install(packages)
+      unless packages.is_a?(Array) && !packages.empty? &&
+             packages.all? { |package| package.is_a?(String) &&
+               package.match?(/\A[a-z0-9][a-z0-9+.-]+(?::[a-z0-9][a-z0-9-]*)?(?:=[a-zA-Z0-9][a-zA-Z0-9.+:~_-]*)?\z/) }
+        raise ArgumentError, "expected nonempty array of literal Debian package specifications"
+      end
+      append_run([
+        "apt-get update",
+        "apt-get upgrade -y",
+        "apt-get install -y --no-install-recommends #{packages.join(' ')}",
+        "apt-get clean",
+        "rm -rf /var/lib/apt/lists/*"
+      ].join(" && "))
+    end
+
     def cmd(argv)
       unless argv.is_a?(Array) && !argv.empty? && argv.all? { |value| value.is_a?(String) && !value.include?("\x00") }
         raise ArgumentError, "CMD requires a nonempty array of strings"

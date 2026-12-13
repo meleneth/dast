@@ -47,3 +47,5 @@ end
 Build is edit on an empty document. Both use the same Editor and StageEditor classes. Named FROM and singleton USER/WORKDIR are upserts: zero matches inserts, one updates, multiple raises. Unnamed FROM explicitly appends a stage. RUN and COPY use explicit append verbs and are not idempotent. Stage contexts resolve the current snapshot after each operation. Published documents remain immutable; an exception from a block leaves the original untouched. The existing strict with_user API still requires exactly one existing USER.
 
 This first DSL supports only single-line insertion and unambiguous token edits. Shell command text is authored explicitly, not evaluated. Complex instruction construction and explicit repeated-node editing are future work.
+
+`apt_install(%w[git cmake])` appends one shell-form RUN containing apt-get update, upgrade, install without recommends, clean, and removal of package indexes. It accepts literal Debian package specifications only and returns the stage context. Like append_run, it is additive, not an upsert; it does not infer the image's distribution, user or shell. Output is currently a single physical line.
