@@ -10,3 +10,5 @@ module DAST
     parse(File.binread(path))
   end
 end
+
+require_relative "dast/editor"

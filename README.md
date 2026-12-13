@@ -26,3 +26,24 @@ Synthetic fixtures are checked in. Three real-world Dockerfiles are pinned by up
 ### Cardinality contract
 
 Plural accessors (`instructions`, `instructions_of(type)`, `stages`, `matching_stages(selector)`, `stage.users`) return frozen collections in source order, including zero or multiple matches. Singular selection helpers (`stage(selector)`, `stage.user`) require exactly one match and raise `DAST::CardinalityError < ArgumentError` otherwise. Mutation shortcuts use those same checks, including unsupported nodes in match counts. Never silently choose first or last. For deliberate edits to repeated instructions, explicitly select a node from the iterable and use its token byte range with `document.replace`. Re-select nodes from the new document after each edit because offsets belong to the original snapshot.
+
+
+## One construction and editing vocabulary
+
+```ruby
+document = DAST.build do
+  from("debian:trixie", as: "builder") do
+    workdir("/workspace").user("1000").append_run("make")
+  end
+end
+
+edited = document.edit do
+  stage("builder") do
+    workdir("/app").user("2000")
+  end
+end
+```
+
+Build is edit on an empty document. Both use the same Editor and StageEditor classes. Named FROM and singleton USER/WORKDIR are upserts: zero matches inserts, one updates, multiple raises. Unnamed FROM explicitly appends a stage. RUN and COPY use explicit append verbs and are not idempotent. Stage contexts resolve the current snapshot after each operation. Published documents remain immutable; an exception from a block leaves the original untouched. The existing strict with_user API still requires exactly one existing USER.
+
+This first DSL supports only single-line insertion and unambiguous token edits. Shell command text is authored explicitly, not evaluated. Complex instruction construction and explicit repeated-node editing are future work.
