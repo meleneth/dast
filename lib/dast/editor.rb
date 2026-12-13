@@ -96,6 +96,11 @@ module DAST
       current.users
     end
 
+    def rename(name)
+      @editor.update(@editor.document.rename_stage(@index, name))
+      self
+    end
+
     def base_image(value)
       @editor.update(@editor.document.with_base_image(@index, value))
       self

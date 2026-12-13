@@ -49,3 +49,7 @@ Build is edit on an empty document. Both use the same Editor and StageEditor cla
 This first DSL supports only single-line insertion and unambiguous token edits. Shell command text is authored explicitly, not evaluated. Complex instruction construction and explicit repeated-node editing are future work.
 
 `apt_install(%w[git cmake])` appends one shell-form RUN containing apt-get update, upgrade, install without recommends, clean, and removal of package indexes. It accepts literal Debian package specifications only and returns the stage context. Like append_run, it is additive, not an upsert; it does not infer the image's distribution, user or shell. Output is currently a single physical line.
+
+## Static stage graph
+
+`document.stage_graph` exposes references, dependency and dependent stage indexes. Simple FROM and COPY/ADD --from references are recognized; unmatched names are external image or named-context candidates, not proof of missing stages. Numeric COPY references are checked for bounds, cycles and duplicate aliases are rejected. `document.edit { stage("builder").rename("compile") }` rewrites only alias and named reference spans, leaves numeric references unchanged and checks the resulting graph. Unsupported FROM/COPY forms, dynamic references, RUN mount/reference syntax, ONBUILD and unknown instructions fail closed. This is a conservative static subset, not full BuildKit validation. Stage deletion and reordering are not implemented.
