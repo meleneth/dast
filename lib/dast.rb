@@ -14,3 +14,5 @@ end
 require_relative "dast/editor"
 
 require_relative "dast/stage_graph"
+
+require_relative "dast/structural"
